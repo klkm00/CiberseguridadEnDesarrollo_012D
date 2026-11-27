@@ -72,6 +72,26 @@ pipeline {
 
         // >>> [ZAP]: aquí van las etapas "Deploy Staging" y "DAST - OWASP ZAP"
 
+        stage('Deploy Staging') {
+            steps {
+                sh 'bash scripts/deploy.sh staging 5001'
+            }
+        }
+
+        stage('DAST - OWASP ZAP') {
+            steps {
+                script {
+                    // ZAP corre en otro contenedor: alcanza staging por la red interna de Docker
+                    def codigo = sh(returnStatus: true, script: 'python3 scripts/zap_scan.py http://jenkins:5001')
+                    if (codigo == 2) {
+                        unstable('ZAP encontró alertas de riesgo High/Medium')
+                    } else if (codigo != 0) {
+                        error("zap_scan.py terminó con código ${codigo}")
+                    }
+                }
+            }
+        }
+
         stage('Deploy Producción') {
             // Producción solo se despliega si todas las revisiones anteriores pasaron
             when { expression { currentBuild.currentResult == 'SUCCESS' } }
