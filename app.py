@@ -9,6 +9,7 @@ import os
 import re
 import sqlite3
 import time
+import secrets
 
 from flask import Flask, Response, g, jsonify, render_template_string, request
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
@@ -18,7 +19,7 @@ from werkzeug.security import check_password_hash
 app = Flask(__name__)
 
 ## Clave de la aplicación y credenciales del administrador.
-SECRET_KEY = "SecureDev-2024-clave-super-secreta"
+SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 ADMIN_USUARIO = "admin"
 ADMIN_CLAVE_HASH = "pbkdf2:sha256:260000$s2LFwDbhVvQLrSI3$56a7eaa3e602eb7ff30447c243016795226d878708684a0ddd3d9b93e8ccc72d"
 app.config["SECRET_KEY"] = SECRET_KEY
