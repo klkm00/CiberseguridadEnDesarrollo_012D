@@ -55,7 +55,9 @@ pipeline {
                 sh '.venv/bin/pip install --quiet bandit'
                 sh '.venv/bin/bandit -r app.py -f json -o reports/bandit.json || true'
                 sh '.venv/bin/bandit -r app.py -f txt -o reports/bandit.txt || true'
-                sh '.venv/bin/bandit -r app.py -ll'
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh '.venv/bin/bandit -r app.py -ll'
+                }
             }
         }
 
@@ -63,7 +65,9 @@ pipeline {
             steps {
                 sh '.venv/bin/pip install --quiet pip-audit'
                 sh '.venv/bin/pip-audit -r requirements.txt -f json -o reports/pip-audit.json || true'
-                sh '.venv/bin/pip-audit -r requirements.txt'
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh '.venv/bin/pip-audit -r requirements.txt'
+                }
             }
         }
 
@@ -71,6 +75,15 @@ pipeline {
 
         stage('Deploy Producción') {
             // >>> [GATE]: aquí va la condición "when" que protege producción
+            stage('Deploy Producción') {
+            when { expression { currentBuild.currentResult == 'SUCCESS' } }
+            steps {
+                sh 'bash scripts/deploy.sh produccion 5000'
+                script { env.PRODUCCION = env.APP_VERSION }
+                }
+            }
+
+
             steps {
                 sh 'bash scripts/deploy.sh produccion 5000'
                 script { env.PRODUCCION = env.APP_VERSION }
