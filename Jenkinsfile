@@ -50,6 +50,22 @@ pipeline {
         }
 
         // >>> [SEGURIDAD]: aquí van las etapas "Security Review (SAST)" y "Dependency Management"
+                stage('Security Review (SAST)') {
+            steps {
+                sh '.venv/bin/pip install --quiet bandit'
+                sh '.venv/bin/bandit -r app.py -f json -o reports/bandit.json || true'
+                sh '.venv/bin/bandit -r app.py -f txt -o reports/bandit.txt || true'
+                sh '.venv/bin/bandit -r app.py -ll'
+            }
+        }
+
+        stage('Dependency Management') {
+            steps {
+                sh '.venv/bin/pip install --quiet pip-audit'
+                sh '.venv/bin/pip-audit -r requirements.txt -f json -o reports/pip-audit.json || true'
+                sh '.venv/bin/pip-audit -r requirements.txt'
+            }
+        }
 
         // >>> [ZAP]: aquí van las etapas "Deploy Staging" y "DAST - OWASP ZAP"
 
