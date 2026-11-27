@@ -1,7 +1,7 @@
 // Jenkinsfile - Pipeline de "Sistema Alumnos" (SecureDev · Evaluación Parcial 3 · OCY1102)
 //
-// Esta es la versión BASE: construye, prueba y despliega en producción.
-// Los marcadores  >>> [ETIQUETA]  indican dónde agregar las etapas de seguridad.
+// Versión con revisiones de seguridad (SAST y dependencias) y protección de producción.
+// Los marcadores  >>> [ETIQUETA]  indican dónde agregar las etapas restantes.
 pipeline {
     agent any
 
@@ -49,8 +49,7 @@ pipeline {
             }
         }
 
-        // >>> [SEGURIDAD]: aquí van las etapas "Security Review (SAST)" y "Dependency Management"
-                stage('Security Review (SAST)') {
+        stage('Security Review (SAST)') {
             steps {
                 sh '.venv/bin/pip install --quiet bandit'
                 sh '.venv/bin/bandit -r app.py -f json -o reports/bandit.json || true'
@@ -74,16 +73,8 @@ pipeline {
         // >>> [ZAP]: aquí van las etapas "Deploy Staging" y "DAST - OWASP ZAP"
 
         stage('Deploy Producción') {
-            // >>> [GATE]: aquí va la condición "when" que protege producción
-            stage('Deploy Producción') {
+            // Producción solo se despliega si todas las revisiones anteriores pasaron
             when { expression { currentBuild.currentResult == 'SUCCESS' } }
-            steps {
-                sh 'bash scripts/deploy.sh produccion 5000'
-                script { env.PRODUCCION = env.APP_VERSION }
-                }
-            }
-
-
             steps {
                 sh 'bash scripts/deploy.sh produccion 5000'
                 script { env.PRODUCCION = env.APP_VERSION }
