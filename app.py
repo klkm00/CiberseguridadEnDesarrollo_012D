@@ -136,6 +136,17 @@ def despues_de_la_peticion(respuesta):
         HTTP_LATENCIA.labels(endpoint).observe(time.perf_counter() - g.get("inicio", time.perf_counter()))
     return respuesta
 
+@app.after_request
+def cabeceras_de_seguridad(respuesta):
+    """!
+    @brief Agrega cabeceras de seguridad a todas las respuestas.
+    @param respuesta Respuesta que Flask enviará al cliente.
+    @return La misma respuesta con las cabeceras añadidas.
+    """
+    respuesta.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+    respuesta.headers["X-Frame-Options"] = "DENY"
+    respuesta.headers["X-Content-Type-Options"] = "nosniff"
+    return respuesta
 
 @app.route("/")
 def portada():
